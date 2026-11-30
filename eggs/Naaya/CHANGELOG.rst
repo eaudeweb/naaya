@@ -1,4 +1,7 @@
-5.0.47 (unreleased)
+5.0.48 (unreleased)
+-------------------
+
+5.0.47 (2026-11-30)
 -------------------
 * Fix the geolocation queue failing on a database conflict and a failed
   heartbeat making the heartbeat of the next sites fail [dumitval]
