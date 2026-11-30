@@ -1,4 +1,7 @@
-5.0.46 (unreleased)
+5.0.47 (unreleased)
+-------------------
+
+5.0.46 (2026-11-30)
 -------------------
 * Fix CSV and Excel imports leaving partial or repeated data after a
   database conflict [dumitval]
