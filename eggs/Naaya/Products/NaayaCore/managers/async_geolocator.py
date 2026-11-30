@@ -1,6 +1,7 @@
 import logging
 import time
 import transaction
+from ZODB.POSException import ConflictError
 from Acquisition import aq_base
 from BTrees.OOBTree import OOTreeSet
 from naaya.core.zope2util import path_in_site
@@ -25,6 +26,17 @@ def queue_for_geolocation(obj):
     site = obj.getSite()
     get_geolocation_queue(site).insert(
         '/' + site.getId() + '/' + path_in_site(obj))
+
+
+def _commit():
+    """ Commit, or abort on a conflict and return False """
+    try:
+        transaction.commit()
+    except ConflictError:
+        transaction.abort()
+        LOG.info('Conflict while geolocating; the next heartbeat retries')
+        return False
+    return True
 
 
 def _dequeue(queue, site_path):
@@ -56,7 +68,8 @@ def geolocate_queue(site):
             # the object is not there anymore
             _dequeue(queue, site_path)
             LOG.debug('object not found %s' % site_path)
-            transaction.commit()
+            if not _commit():
+                return
             continue
         lat = obj.geo_location.lat
         lon = obj.geo_location.lon
@@ -73,7 +86,8 @@ def geolocate_queue(site):
                 _dequeue(queue, site_path)
                 LOG.info('coodrdinates %s and %s found for %s' %
                          (lat, lon, address))
-                transaction.commit()
+                if not _commit():
+                    return
             except GeocoderServiceError, e:
                 if 'ZERO_RESULTS' in e.args[0]:
                     LOG.info('coodrdinates not found for %s' % address)
@@ -93,4 +107,5 @@ def geolocate_queue(site):
         else:
             LOG.info('object already geolocated %s' % site_path)
             _dequeue(queue, site_path)
-            transaction.commit()
+            if not _commit():
+                return

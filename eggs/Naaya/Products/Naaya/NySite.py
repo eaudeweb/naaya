@@ -4911,6 +4911,8 @@ class NySite(NyRoleManager, NyCommonView, CookieCrumbler, LocalPropertyManager,
             component.handle(self, hb)
         except:
             self.log_current_error()
+            # the next site's heartbeat must not inherit a failed transaction
+            transaction.abort()
             raise
         transaction.commit()
 
