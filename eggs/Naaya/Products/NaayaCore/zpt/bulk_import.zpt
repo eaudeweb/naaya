@@ -90,7 +90,21 @@
 <metal:block use-macro="here/csv_specifications/macros/csv_specifications"/>
 
 <div class="field">
-    <input type="submit" name="do_import:method" value="Upload data" />
+    <input type="submit" name="do_import:method" value="Upload data"
+           id="do-import-submit" />
+    <script type="text/javascript">
+    // disable after the click is submitted, so the button value is still sent
+    (function () {
+        var button = document.getElementById('do-import-submit');
+        button.onclick = function () {
+            setTimeout(function () { button.disabled = true; }, 0);
+        };
+        // re-enable when the page comes back from the browser cache
+        window.addEventListener('pageshow', function () {
+            button.disabled = false;
+        });
+    })();
+    </script>
 </div>
 
 </form>

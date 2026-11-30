@@ -1,5 +1,10 @@
 5.0.46 (unreleased)
 -------------------
+* Fix CSV and Excel imports leaving partial or repeated data after a
+  database conflict [dumitval]
+* Fix conflict errors between edits, imports and the geolocation queue
+  [dumitval]
+* Disable the upload button while an import runs [dumitval]
 
 5.0.45 (2026-11-19)
 -------------------

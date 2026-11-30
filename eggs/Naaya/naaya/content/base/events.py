@@ -3,7 +3,6 @@ from zope.interface import implements
 from zope.event import notify
 from zope.component import adapter
 from zope.container.interfaces import IObjectMovedEvent
-import transaction
 
 from interfaces import INyContentObject
 from interfaces import INyContentObjectAddEvent
@@ -14,7 +13,7 @@ from interfaces import INyContentObjectMovedEvent
 from interfaces import INyContentObjectViewEvent
 from interfaces import INyContentObjectDownloadEvent
 
-from naaya.core.zope2util import path_in_site
+from Products.NaayaCore.managers.async_geolocator import queue_for_geolocation
 
 
 class NyContentObjectAddEvent(object):
@@ -126,10 +125,4 @@ def add_to_geolocation_queue(event):
     if hasattr(obj, 'geo_location') and obj.geo_location:
         if (obj.geo_location.lat is None and obj.geo_location.lon is None and
                 obj.geo_location.address):
-            site = obj.getSite()
-            if getattr(site, 'geolocation_queue', None):
-                site.geolocation_queue.append(
-                    '/' + site.getId() + '/' +
-                    path_in_site(obj))
-                site._p_changed = True
-                transaction.commit()
+            queue_for_geolocation(obj)

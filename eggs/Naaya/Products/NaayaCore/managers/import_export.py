@@ -25,14 +25,19 @@ from Products.NaayaCore.events import CSVImportEvent
 from Products.NaayaCore.interfaces import ICSVImportExtraColumns
 from Products.PageTemplates.PageTemplateFile import PageTemplateFile
 from Products.NaayaCore.FormsTool.NaayaTemplate import NaayaPageTemplateFile
-from naaya.core.zope2util import path_in_site
 import simplejson as json
 import re
 import transaction
+from ZODB.POSException import ConflictError
+from Products.NaayaCore.managers.async_geolocator import queue_for_geolocation
 import xlrd
 import xlwt
 
 logger = logging.getLogger(__name__)
+
+
+IMPORT_BATCH_SIZE = 50
+IMPORT_BATCH_ATTEMPTS = 3
 
 
 class CSVImportTool(Implicit, Item):
@@ -199,113 +204,118 @@ class CSVImportTool(Implicit, Item):
         else:
             raise ValueError('unknown file format %r' % file_type)
         id_present = header[0] == 'ID'
+        try:
+            rows = list(rows)
+        except UnicodeDecodeError:
+            if REQUEST is None:
+                raise
+            errors.append('CSV file is not utf-8 encoded')
+            rows = []
+
+        def import_row(row, number, state):
+            if (id_present and not overwrite_existing and
+                    row[0] in location_obj.objectIds()):
+                state['skipped'] += 1
+                return
+            # geolocation runs later from the queue, to keep the import short
+            properties = {'skip_geolocation': True}
+            extra_properties = {}
+            ob_id = ''
+            for column, value in zip(header, row):
+                if value == '':
+                    continue
+                if column == 'ID' and value:
+                    ob_id = value.strip()
+                if column not in prop_map:
+                    extra_properties[column] = value
+                    continue
+                key = prop_map[column]['column']
+                convert = prop_map[column]['convert']
+                properties[key] = convert(value)
+            try:
+                address = properties[self.geo_fields['address']]
+            except (AttributeError, KeyError):
+                address = ''
+            try:
+                lat = properties[self.geo_fields['lat']]
+                lon = properties[self.geo_fields['lon']]
+            except (AttributeError, KeyError):
+                lat = lon = None
+            if not ob_id or ob_id not in location_obj.objectIds():
+                ob_id = add_object(location_obj, _send_notifications=False,
+                                   **properties)
+                ob = location_obj._getOb(ob_id)
+                state['added'] += 1
+            else:
+                # here overwrite_existing is True
+                ob = location_obj._getOb(ob_id)
+                ob.saveProperties(**properties)
+                state['edited'] += 1
+            if address:
+                geo_attr = self.geo_fields['address'].split('.')[0]
+                if lat and lon:
+                    setattr(ob, geo_attr,
+                            Geo(address=address, lat=lat, lon=lon))
+                else:
+                    setattr(ob, geo_attr, Geo(address=address))
+                    state['geolocate'].append(ob)
+            if extra_properties:
+                adapter = ICSVImportExtraColumns(ob, None)
+                if adapter is not None:
+                    extra_props_messages = adapter.handle_columns(
+                        extra_properties)
+                    if extra_props_messages:
+                        state['errors'].append(extra_props_messages)
+            state['ids'].append(ob.getId())
+            location_obj.recatalogNyObject(ob)
+            ob.submitThis()
+            ob.approveThis(_send_notifications=False)
 
         added_number = 0
         edited_number = 0
         skipped_number = 0
         obj_ids = []
-
-        count = 0
-        try:
-            for row in rows:
-                if id_present and not overwrite_existing and row[0] in location_obj.objectIds():
-                    # skip existing objects
-                    skipped_number += 1
-                    continue
+        # each batch is its own transaction; a conflict redoes only that batch
+        for first in range(0, len(rows), IMPORT_BATCH_SIZE):
+            batch = rows[first:first + IMPORT_BATCH_SIZE]
+            for attempt in range(IMPORT_BATCH_ATTEMPTS):
+                state = {'added': 0, 'edited': 0, 'skipped': 0, 'ids': [],
+                         'errors': [], 'geolocate': []}
+                for number, row in enumerate(batch, first + 1):
+                    try:
+                        import_row(row, number, state)
+                    except Exception as e:
+                        self.log_current_error()
+                        msg = ('Error while importing from file, '
+                               'row ${record_number}: ${error}',
+                               {'record_number': number, 'error': str(e)})
+                        if REQUEST is None:
+                            raise ValueError(msg)
+                        state['errors'].append(msg)
+                if state['errors']:
+                    break
+                for ob in state['geolocate']:
+                    queue_for_geolocation(ob)
                 try:
-                    ob_id = ''
-                    # pass the word that the object is created during
-                    # import from file and facilitate skipping the
-                    # geolocation to avoid a timeout - the geolocation
-                    # is performed further down, using a queue
-                    properties = {'skip_geolocation': True}
-                    extra_properties = {}
-                    address = None
-                    for column, value in zip(header, row):
-                        if value == '':
-                            continue
-                        if column == 'ID' and value:
-                            ob_id = value.strip()
-                        if column not in prop_map:
-                            extra_properties[column] = value
-                            continue
-                        key = prop_map[column]['column']
-                        convert = prop_map[column]['convert']
-                        properties[key] = convert(value)
-                    try:
-                        address = properties[self.geo_fields['address']]
-                    except (AttributeError, KeyError):
-                        address = ''
-                    try:
-                        lat = properties[self.geo_fields['lat']]
-                        lon = properties[self.geo_fields['lon']]
-                    except (AttributeError, KeyError):
-                        lat = lon = None
-                    if not ob_id or ob_id not in location_obj.objectIds():
-                        # only create the object if no ob_id is passed or
-                        # if that id is not parent in the location_obj
-                        ob_id = add_object(location_obj, _send_notifications=False,
-                                           **properties)
-                        ob = location_obj._getOb(ob_id)
-                        added_number += 1
-                    else:
-                        # here overwrite_existing is True
-                        ob = location_obj._getOb(ob_id)
-                        ob.saveProperties(**properties)
-                        edited_number += 1
-                    count += 1
-                    if count / 50 * 50 == count:
-                        # commit the transaction at each 50 items to
-                        # avoid database conflict errors
-                        transaction.commit()
-                    if address:
-                        if lat and lon:
-                            setattr(
-                                ob, self.geo_fields['address'].split('.')[0],
-                                Geo(address=address, lat=lat, lon=lon))
-                        else:
-                            setattr(
-                                ob, self.geo_fields['address'].split('.')[0],
-                                Geo(address=address))
-                            if getattr(site, 'geolocation_queue', None):
-                                site.geolocation_queue.append(
-                                    '/' + site.getId() + '/' +
-                                    path_in_site(ob))
-                                site._p_changed = True
-                                transaction.commit()
-                            else:
-                                site.geolocation_queue = [
-                                    '/' + site.getId() + '/' +
-                                    path_in_site(ob)]
-                    if extra_properties:
-                        adapter = ICSVImportExtraColumns(ob, None)
-                        if adapter is not None:
-                            extra_props_messages = adapter.handle_columns(
-                                extra_properties)
-                            if extra_props_messages:
-                                errors.append(extra_props_messages)
-                    obj_ids.append(ob.getId())
-                    location_obj.recatalogNyObject(ob)
-                    ob.submitThis()
-                    ob.approveThis(_send_notifications=False)
-                except UnicodeDecodeError:
-                    raise
-                except Exception as e:
-                    self.log_current_error()
-                    msg = ('Error while importing from file, '
-                           'row ${record_number}: ${error}',
-                           {'record_number': added_number + edited_number + skipped_number + 1,
-                            'error': str(e)})
-                    if REQUEST is None:
-                        raise ValueError(msg)
-                    else:
-                        errors.append(msg)
-
-        except UnicodeDecodeError:
-            if REQUEST is None:
-                raise
-            else:
-                errors.append('CSV file is not utf-8 encoded')
+                    transaction.commit()
+                except ConflictError:
+                    transaction.abort()
+                    if attempt == IMPORT_BATCH_ATTEMPTS - 1:
+                        raise
+                    continue
+                break
+            if state['errors']:
+                errors.extend(state['errors'])
+                if added_number or edited_number:
+                    errors.append(
+                        '%s object(s) before row %s were imported; the '
+                        'import stopped at the batch with errors.' %
+                        (added_number + edited_number, first + 1))
+                break
+            added_number += state['added']
+            edited_number += state['edited']
+            skipped_number += state['skipped']
+            obj_ids.extend(state['ids'])
 
         if not errors:
             notify(CSVImportEvent(location_obj, obj_ids))
