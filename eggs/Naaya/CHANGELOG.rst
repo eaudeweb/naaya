@@ -1,4 +1,7 @@
-5.0.48 (unreleased)
+5.0.49 (unreleased)
+-------------------
+
+5.0.48 (2026-12-02)
 -------------------
 * Fix the map failing on a non-ASCII map engine name [dumitval]
 * Ignore the map engine name given in the request [dumitval]
