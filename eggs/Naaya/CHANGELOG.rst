@@ -1,5 +1,7 @@
 5.0.48 (unreleased)
 -------------------
+* Fix the map failing on a non-ASCII map engine name [dumitval]
+* Ignore the map engine name given in the request [dumitval]
 
 5.0.47 (2026-11-30)
 -------------------

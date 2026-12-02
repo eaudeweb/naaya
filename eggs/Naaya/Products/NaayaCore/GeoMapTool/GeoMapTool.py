@@ -184,7 +184,8 @@ class GeoMapTool(Folder, utils, session_manager, symbols_tool):
     security.declarePrivate('get_map_engine')
 
     def get_map_engine(self, engine_name=None):
-        if engine_name is None:
+        # unknown names fall back to the current engine
+        if engine_name is None or engine_name not in all_engines:
             engine_name = self.current_engine
         engine = self._getOb('engine_%s' % engine_name, None)
         if engine is None:
@@ -1306,7 +1307,10 @@ class GeoMapTool(Folder, utils, session_manager, symbols_tool):
 
     def setup_map_engine_html(self, request, **kwargs):
         """ render the HTML needed to set up the current map engine """
+        # the engine comes from the calling code, never from the request
+        engine_name = kwargs.pop('map_engine', None)
         kwargs.update(request.form)
+        kwargs.pop('map_engine', None)
         for k, v in kwargs.items():
             if isinstance(v, list):
                 kwargs[k] = [html2text(item) for item in v]
@@ -1322,7 +1326,7 @@ class GeoMapTool(Folder, utils, session_manager, symbols_tool):
         }
         global_config.update(kwargs)
 
-        engine = self.get_map_engine(kwargs.get('map_engine', None))
+        engine = self.get_map_engine(engine_name)
         return engine.html_setup(request, global_config)
 
     def get_object_map_zoom_level(self):
