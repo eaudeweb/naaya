@@ -1,4 +1,7 @@
-5.0.49 (unreleased)
+5.0.50 (unreleased)
+-------------------
+
+5.0.49 (2026-12-07)
 -------------------
 * No error emails for HEAD requests [dumitval]
 
