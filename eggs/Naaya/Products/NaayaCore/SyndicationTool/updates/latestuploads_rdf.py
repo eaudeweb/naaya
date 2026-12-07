@@ -11,14 +11,14 @@ from Products.naayaUpdater.updates import UpdateScript
 from Products.naayaUpdater import utils
 
 class RebuildLatestUploadsRdf(UpdateScript):
-    title = 'Rebuild latestuploads_rdf.py from skel'
+    title = 'Rebuild latestuploads_rdf.pys from skel'
     authors = ['Mihnea Simian']
     creation_date = 'Jun 20, 2012'
 
     def _update(self, portal):
         portal_path = utils.get_portal_path(self, NySite)
         py_path = os.path.join(portal_path, 'skel', 'syndication',
-                               'latestuploads_rdf.py')
+                               'latestuploads_rdf.pys')
         f = open(py_path, 'r')
         py_contents = f.read()
         f.close()

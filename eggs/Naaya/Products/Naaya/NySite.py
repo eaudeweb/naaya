@@ -658,9 +658,12 @@ class NySite(NyRoleManager, NyCommonView, CookieCrumbler, LocalPropertyManager,
                 for channel in skel_handler.root.syndication.scriptchannels:
                     language = self.utEmptyToNone(channel.language)
                     ch_type = self.utEmptyToNone(channel.type)
-                    body = self.futRead(
-                        join(skel_path, 'syndication', '%s.py' % channel.id),
-                        'r')
+                    # .pys files are not byte-compiled when the egg is built
+                    script_path = join(skel_path, 'syndication',
+                                       '%s.pys' % channel.id)
+                    if not os.path.isfile(script_path):
+                        script_path = script_path[:-1]
+                    body = self.futRead(script_path, 'r')
                     channel_ob = syndicationtool_ob._getOb(channel.id, None)
                     if channel_ob is None:
                         syndicationtool_ob.manage_addScriptChannel(

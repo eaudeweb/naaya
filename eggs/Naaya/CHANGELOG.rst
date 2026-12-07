@@ -1,5 +1,7 @@
 5.0.50 (unreleased)
 -------------------
+* No SyntaxError warnings for the syndication scripts when installing
+  the egg [dumitval]
 
 5.0.49 (2026-12-07)
 -------------------
