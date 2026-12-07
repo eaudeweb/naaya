@@ -84,7 +84,9 @@ class NyCommonView(object):
             error_log_properties = self.error_log.getProperties()
             ignored_exceptions = error_log_properties['ignored_exceptions']
 
-            if kwargs['error_type'] not in ignored_exceptions:
+            # HEAD fails on acquired methods (Zope traversal), GET does not
+            if (kwargs['error_type'] not in ignored_exceptions and
+                    self.REQUEST.get('REQUEST_METHOD') != 'HEAD'):
                 try:
                     self.processNotifyOnErrors(kwargs['error_type'],
                                                kwargs['error_value'],

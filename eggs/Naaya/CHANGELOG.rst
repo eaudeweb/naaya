@@ -1,5 +1,6 @@
 5.0.49 (unreleased)
 -------------------
+* No error emails for HEAD requests [dumitval]
 
 5.0.48 (2026-12-02)
 -------------------
