@@ -18,6 +18,7 @@ from Globals import InitializeClass
 from Products.ZCatalog.Lazy import LazyMap
 from AccessControl import ClassSecurityInfo
 from AccessControl.Permissions import view_management_screens, view
+from AccessControl.Permission import addPermission
 from OFS.Folder import Folder
 from App.ImageFile import ImageFile
 from Products.PageTemplates.ZopePageTemplate import manage_addPageTemplate
@@ -41,6 +42,9 @@ from naaya.core import ggeocoding
 
 from managers.symbols_tool import symbols_tool
 from managers.kml_gen import kml_generator
+
+# Full map exports are not available to anonymous visitors.
+addPermission(PERMISSION_MAP_EXPORT, ('Manager', 'Administrator'))
 
 all_engines = {}
 
@@ -556,7 +560,7 @@ class GeoMapTool(Folder, utils, session_manager, symbols_tool):
     map_kml = NaayaPageTemplateFile('zpt/map_kml', globals(),
                                     'Products.NaayaCore.GeomapTool.map_kml')
 
-    security.declareProtected(view, 'downloadLocationsKml')
+    security.declareProtected(PERMISSION_MAP_EXPORT, 'downloadLocationsKml')
 
     def downloadLocationsKml(self, REQUEST):
         """Returns the selected locations as a KML file"""
@@ -1078,7 +1082,7 @@ class GeoMapTool(Folder, utils, session_manager, symbols_tool):
                 pass
         return False
 
-    security.declareProtected(view, 'export_csv')
+    security.declareProtected(PERMISSION_MAP_EXPORT, 'export_csv')
 
     def export_csv(self, meta_type, REQUEST=None, RESPONSE=None, **kw):
         """

@@ -1,7 +1,8 @@
 from textwrap import dedent
 from constants import PERMISSION_ADD_FOLDER
 from Products.NaayaBase.constants import (PERMISSION_SKIP_APPROVAL,
-                                          PERMISSION_ZIP_EXPORT)
+                                          PERMISSION_ZIP_EXPORT,
+                                          PERMISSION_MAP_EXPORT)
 
 
 permission_data = {
@@ -64,6 +65,12 @@ permission_data = {
         'description': """
             Export contents of folder as Zip file. Also applies to Naaya Photo
             Folder.
+        """,
+    },
+    PERMISSION_MAP_EXPORT: {
+        'title': "Export map locations",
+        'description': """
+            Download the map locations as CSV, Excel or KML files.
         """,
     },
     'Naaya - Validate content': {

@@ -169,7 +169,10 @@ class CSVImportTool(Implicit, Item):
 
         if file_type == 'Excel':
             try:
-                wb = xlrd.open_workbook(file_contents=data.read())
+                contents = data.read()
+                if not contents:
+                    raise xlrd.XLRDError('empty file')
+                wb = xlrd.open_workbook(file_contents=contents)
                 ws = wb.sheets()[0]
                 header = ws.row_values(0)
                 rows = []
@@ -285,7 +288,9 @@ class CSVImportTool(Implicit, Item):
                     try:
                         import_row(row, number, state)
                     except Exception as e:
-                        self.log_current_error()
+                        # ValueError: invalid row data, shown to the user
+                        if not isinstance(e, ValueError):
+                            self.log_current_error()
                         msg = ('Error while importing from file, '
                                'row ${record_number}: ${error}',
                                {'record_number': number, 'error': str(e)})

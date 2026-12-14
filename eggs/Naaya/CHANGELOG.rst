@@ -1,5 +1,10 @@
 5.0.50 (unreleased)
 -------------------
+* Fix Excel import failing on an empty file [dumitval]
+* No error log entries for invalid rows in imports and for deleting items
+  that no longer exist [dumitval]
+* No anonymous CSV, Excel and KML exports from the map: new
+  ``Naaya - Map export`` permission [dumitval]
 * No SyntaxError warnings for the syndication scripts when installing
   the egg [dumitval]
 

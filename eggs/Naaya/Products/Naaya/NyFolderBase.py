@@ -1,5 +1,7 @@
 import logging
 
+from zExceptions import BadRequest
+
 from OFS.Folder import Folder
 from AccessControl import ClassSecurityInfo, Unauthorized
 from AccessControl.Permissions import view
@@ -385,6 +387,9 @@ class NyFolderBase(Folder, NyPermissions):
         else:
             try:
                 self.manage_delObjects(id_list)
+            except BadRequest as err:
+                # ids that no longer exist, e.g. from a stale page
+                self.setSessionErrorsTrans(str(err))
             except Exception, err:
                 self.setSessionErrorsTrans(err)
                 logger.exception(err)

@@ -243,6 +243,7 @@
             <permission name="Naaya - View Naaya Survey Answers" />
             <permission name="Naaya - View Naaya Survey Reports" />
             <permission name="Naaya - Zip export" />
+            <permission name="Naaya - Map export" />
             <permission name="View"  />
         </role>
 
@@ -344,6 +345,7 @@
             <permission name="Naaya - View Naaya Survey Answers" />
             <permission name="Naaya - View Naaya Survey Reports" />
             <permission name="Naaya - Zip export" />
+            <permission name="Naaya - Map export" />
             <permission name="View"  />
         </role>
 

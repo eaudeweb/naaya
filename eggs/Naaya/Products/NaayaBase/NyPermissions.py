@@ -137,7 +137,9 @@ class NyPermissions(object):
         if self.checkPermissionDeleteObject():
             # user can delete anything inside, if he can delete the container
             return True
-        objects = [self[object_id] for object_id in object_ids]
+        # missing ids are reported later by manage_delObjects
+        objects = [self._getOb(object_id, None) for object_id in object_ids]
+        objects = [x for x in objects if x is not None]
         permissions = [x.checkPermissionDeleteObject() for x in objects]
 
         return all(permissions)
