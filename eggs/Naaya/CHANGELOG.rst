@@ -1,4 +1,7 @@
-5.0.50 (unreleased)
+5.0.51 (unreleased)
+-------------------
+
+5.0.50 (2026-12-14)
 -------------------
 * Fix Excel import failing on an empty file [dumitval]
 * No error log entries for invalid rows in imports and for deleting items
