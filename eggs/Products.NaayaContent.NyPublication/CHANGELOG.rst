@@ -1,5 +1,7 @@
 1.1.12 (unreleased)
 -------------------
+* Fix the publication download failing when its file is missing
+  [dumitval]
 
 1.1.11 (2026-11-02)
 -------------------

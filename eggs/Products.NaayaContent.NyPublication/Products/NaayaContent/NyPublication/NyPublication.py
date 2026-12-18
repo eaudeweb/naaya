@@ -31,6 +31,7 @@ from AccessControl import ClassSecurityInfo
 from AccessControl.Permissions import view_management_screens, view
 from Products.PageTemplates.PageTemplateFile import PageTemplateFile
 from zope.event import notify
+from zExceptions import NotFound
 
 # Product imports
 from Products.NaayaBase.NyContentType import NyContentType
@@ -497,6 +498,8 @@ class NyPublication(publication_item, NyAttributes, NyItem, NyCheckControl,
 
     def download(self, REQUEST, RESPONSE):
         """ """
+        if not self.has_file():
+            raise NotFound('The file of this publication is missing')
         RESPONSE.setHeader('Content-Type', self.getContentType())
         RESPONSE.setHeader('Content-Length', self.size)
         filename = self.utToUtf8(self.downloadfilename())
@@ -511,6 +514,8 @@ class NyPublication(publication_item, NyAttributes, NyItem, NyCheckControl,
 
     def view(self, REQUEST, RESPONSE):
         """ """
+        if not self.has_file():
+            raise NotFound('The file of this publication is missing')
         RESPONSE.setHeader('Content-Type', self.getContentType())
         RESPONSE.setHeader('Content-Length', self.size)
         RESPONSE.setHeader('Pragma', 'public')
