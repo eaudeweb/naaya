@@ -1,5 +1,6 @@
 5.0.51 (unreleased)
 -------------------
+* Fix deleting a publication without a file failing [dumitval]
 
 5.0.50 (2026-12-14)
 -------------------

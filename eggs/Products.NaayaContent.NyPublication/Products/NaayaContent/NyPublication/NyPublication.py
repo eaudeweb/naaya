@@ -454,9 +454,10 @@ class NyPublication(publication_item, NyAttributes, NyItem, NyCheckControl,
 
         context = self
 
-        ext_file = self.get_data(as_string=False)
-        zope_event.notify(ObjectWillBeRemovedEvent(
-            ext_file, self, ext_file.getId()))
+        if self.has_file():
+            ext_file = self.get_data(as_string=False)
+            zope_event.notify(ObjectWillBeRemovedEvent(
+                ext_file, self, ext_file.getId()))
 
         context.handleUpload(source, file, url)
         self.recatalogNyObject(self)

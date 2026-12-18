@@ -1,6 +1,7 @@
 """ Events
 """
 
+from Acquisition import aq_base
 from zope import event as zope_event
 from OFS.event import ObjectWillBeRemovedEvent, ObjectClonedEvent
 from zope.container.interfaces import IObjectRemovedEvent, IObjectAddedEvent
@@ -43,24 +44,37 @@ def _handle_obj_versions(obj, event_class, *args, **kwargs):
     zope_event.notify(event_class(versions, *args, **kwargs))
 
 
+def has_stored_file(obj):
+    """ False for a file object without data, e.g. an empty publication """
+    base = aq_base(obj)
+    return hasattr(base, '_bfile') or hasattr(base, '_ext_file')
+
+
 def afterAddNyFSFile(obj, event):
     """ Added """
 
-    ext_file = obj.get_data(as_string=False)
-    ext_file_id = ext_file.getId()
+    stored = has_stored_file(obj)
+    if stored:
+        ext_file = obj.get_data(as_string=False)
+        ext_file_id = ext_file.getId()
     if IObjectRemovedEvent.providedBy(event):
         _handle_obj_version(obj, ObjectRemovedEvent, obj)
         _handle_obj_versions(obj, ObjectRemovedEvent, obj)
-        return zope_event.notify(ObjectRemovedEvent(ext_file, obj))
+        if stored:
+            zope_event.notify(ObjectRemovedEvent(ext_file, obj))
+        return
     if IObjectAddedEvent.providedBy(event):
         _handle_obj_version(obj, ObjectAddedEvent, obj, 'version')
         _handle_obj_versions(obj, ObjectAddedEvent, obj, 'versions')
-        return zope_event.notify(ObjectAddedEvent(ext_file, obj, ext_file_id))
+        if stored:
+            zope_event.notify(ObjectAddedEvent(ext_file, obj, ext_file_id))
+        return
     _handle_obj_version(obj, ObjectMovedEvent, obj, 'version', obj, 'version')
     _handle_obj_versions(obj, ObjectMovedEvent,
                          obj, 'versions', obj, 'versions')
-    zope_event.notify(ObjectMovedEvent(
-        ext_file, obj, ext_file_id, obj, ext_file_id))
+    if stored:
+        zope_event.notify(ObjectMovedEvent(
+            ext_file, obj, ext_file_id, obj, ext_file_id))
 
 
 def afterCloneNyFSFile(obj, event):
@@ -68,16 +82,19 @@ def afterCloneNyFSFile(obj, event):
 
     _handle_obj_version(obj, ObjectClonedEvent)
     _handle_obj_versions(obj, ObjectClonedEvent)
-    zope_event.notify(ObjectClonedEvent(obj.get_data(as_string=False)))
+    if has_stored_file(obj):
+        zope_event.notify(ObjectClonedEvent(obj.get_data(as_string=False)))
 
 
 def beforeDeleteNyFSFile(obj, event):
     """ Delete NyFSFile """
 
     # Notify object
-    ext_file = obj.get_data(as_string=False)
     _handle_obj_version(obj, ObjectWillBeRemovedEvent, obj, 'version')
     _handle_obj_versions(obj, ObjectWillBeRemovedEvent, obj, 'versions')
+    if not has_stored_file(obj):
+        return
+    ext_file = obj.get_data(as_string=False)
     zope_event.notify(ObjectWillBeRemovedEvent(
         ext_file, obj, ext_file.getId()))
 #
