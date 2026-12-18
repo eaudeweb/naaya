@@ -1,4 +1,7 @@
-1.1.13 (unreleased)
+1.1.14 (unreleased)
+-------------------
+
+1.1.13 (2026-12-18)
 -------------------
 * Fix uploading a file to a publication without a file failing
   [dumitval]
