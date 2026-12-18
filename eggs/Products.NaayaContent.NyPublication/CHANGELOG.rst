@@ -1,4 +1,7 @@
-1.1.12 (unreleased)
+1.1.13 (unreleased)
+-------------------
+
+1.1.12 (2026-12-18)
 -------------------
 * Fix the publication download failing when its file is missing
   [dumitval]
