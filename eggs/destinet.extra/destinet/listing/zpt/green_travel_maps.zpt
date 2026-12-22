@@ -269,8 +269,6 @@
       <p tal:condition="python:here.description!=''" tal:content="structure here/description" />
 
       <!-- BEGIN MAP INTEGRATION -->
-      <link rel="stylesheet" type="text/css"
-        tal:attributes="href python:here.getSite().absolute_url()+'/++resource++destinet.listing/map_integration.css'" />
       <tal:map
         define="topics python:request.get('topics', []);
                 geo_types request/geo_types|python:[];
@@ -294,10 +292,7 @@
         <tal:bounds define="center here/map_center" condition="center">
           <tal:block define="dummy python:map_override.update(center)" />
         </tal:bounds>
-        <tal:block content="structure python:portal_map.setup_map_engine_html(request, **map_override)" />
-        <script type="text/javascript" tal:attributes="src string:${portal_map/absolute_url}/map_i18n_js"></script>
-        <script type="text/javascript" tal:attributes="src string:${portal_map/absolute_url}/geomaptool.js"></script>
-        <script tal:content="structure python:'var portal_map_url=%s;' % here.rstk.json_dumps(portal_map.absolute_url())"></script>
+        <metal:block use-macro="python:here.getFormsTool().getForm('destinet_map_macros').macros['map_engine']" />
 
         <form action="." name="frmFilterMap" method="get" id="frmFilterMap" class="clearfix">
           <div class="first-row clearfix" id="filter_map">
@@ -376,45 +371,27 @@
             <input type="hidden" id="path" name="path"
               tal:attributes="value path" />
           </div>
-          <noscript>
-            <p i18n:translate="" style="color: #77b81f;">
-              You must have Javascript turned on to access all the Geo Map features.
-            </p>
-          </noscript>
-          <p id="js_links" style="display: none;">
-            <span tal:condition="not:map_only" i18n:translate="">
-              Displaying <strong i18n:name="counter" id="record_counter"></strong>&nbsp;location(s).
-            </span>&nbsp;
-            <tal:block condition="here/checkPermissionAddObjects">
-              <a href="" rel="nofollow" style="display:none" id="view_as_list">View as list &#183;</a>
-            </tal:block>
-            <tal:block condition="here/checkPermissionEditObjects">
-              <a href="" rel="nofollow" style="display:none" id="view_as_map">Link to portal map &#183;</a>
-              <a href="" rel="nofollow" style="display:none" id="view_this_map">Link to this filtered map &#183;</a>
-              <a href="" rel="nofollow" style="display:none" id="download_georss">Export GeoRSS</a>
-            </tal:block>
-          </p>
           <!-- Elements required by geomaptool.js showPageElements() -->
           <a id="checkall" style="display:none"></a>
           <input type="button" id="geo_query_button" style="display:none" />
           <div id="map_links_js" style="display:none"></div>
-          <div id="center_content_map" style="overflow-x: auto;">
-            <div id="map"></div>
-            <br clear="all" style="clear:both"/>
-            <div style="display:none" id="map_markers"></div>
-          </div>
+          <metal:block use-macro="python:here.getFormsTool().getForm('destinet_map_macros').macros['map_canvas']">
+            <metal:links fill-slot="map_links">
+              &nbsp;
+              <tal:block condition="here/checkPermissionAddObjects">
+                <a href="" rel="nofollow" style="display:none" id="view_as_list">View as list &#183;</a>
+              </tal:block>
+              <tal:block condition="here/checkPermissionEditObjects">
+                <a href="" rel="nofollow" style="display:none" id="view_as_map">Link to portal map &#183;</a>
+                <a href="" rel="nofollow" style="display:none" id="view_this_map">Link to this filtered map &#183;</a>
+                <a href="" rel="nofollow" style="display:none" id="download_georss">Export GeoRSS</a>
+              </tal:block>
+            </metal:links>
+          </metal:block>
         </form>
-        <form id="list_locations_form" action="list_locations" method="get" style="display:none">
-          <input type="hidden" name="lat_min" />
-          <input type="hidden" name="lat_max" />
-          <input type="hidden" name="lon_min" />
-          <input type="hidden" name="lon_max" />
-          <input type="hidden" name="symbols" />
-          <input type="hidden" name="geo_query" />
-        </form>
+        <metal:block use-macro="python:here.getFormsTool().getForm('destinet_map_macros').macros['map_footer']" />
 
       </tal:map>
-      <script type="text/javascript" tal:attributes="src python:here.getSite().absolute_url()+'/++resource++destinet.listing/map_integration.js'"></script>
       <!-- END MAP INTEGRATION -->
 
       <div tal:condition="python:request.AUTHENTICATED_USER.has_role(['Manager', 'Administrator', 'Section Admin'], here)">

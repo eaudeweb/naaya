@@ -1,0 +1,603 @@
+<metal:page metal:define-macro="page" metal:extend-macro="here/standard_template_macro">
+  <metal:meta fill-slot="meta">
+    <meta tal:define="description here/description;
+                      content python:here.html2text(description);"
+          tal:condition="content"
+          tal:attributes="content content" name="description" />
+    <meta tal:condition="here/keywords"
+          tal:attributes="content here/keywords" name="keywords" />
+    <meta tal:attributes="content here/contributor" name="author" />
+    <meta tal:attributes="content here/gl_get_selected_language"
+          name="dc.language" />
+    <meta tal:attributes="content string:${here/title} | ${here/site_title}"
+          name="title" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  </metal:meta>
+
+  <metal:title metal:fill-slot="header-title">
+      <title tal:content="string:${here/title} | ${here/site_title}" />
+  </metal:title>
+
+  <metal:head metal:fill-slot="head">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.6-rc.0/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.6-rc.0/js/select2.min.js"></script>
+    <script type="text/javascript" src="/++resource++Products.Naaya/lib/datatables/jquery.dataTables.min.js"></script>
+    <script type="text/javascript" src="https://cdn.datatables.net/plug-ins/1.10.16/sorting/diacritics-sort.js"></script>
+    <link rel="stylesheet" type="text/css" href="/++resource++Products.Naaya/lib/datatables/jquery.dataTables.css" />
+    <script>
+      (function(d, s, id) {
+        var js, fjs = d.getElementsByTagName(s)[0];
+        if (d.getElementById(id)) return;
+        js = d.createElement(s);
+        js.id = id;
+        js.src = "//connect.facebook.net/en_GB/all.js#xfbml=1";
+        fjs.parentNode.insertBefore(js, fjs);
+      }(document, 'script', 'facebook-jssdk'));
+
+      $(document).ready(function() {
+        var refreshTimer;
+        var refreshInterval = 2000;
+
+        $('.hidden').prev('h3').addClass('dyn-h3');
+        $('.hidden').hide();
+        $('.hidden').each(function() {
+          if ($(this).attr('id') != 'dialog-delete-confirm') {
+            $(this).before('<a class="show_more" href="javascript:void(0)"><' + '/a>');
+          }
+        });
+        $('a.show_more').click(function() {
+          if ($(this).prev('h3').hasClass('reverse')) {
+            $(this).next().slideUp();
+            $(this).prev('h3').removeClass('reverse');
+          } else {
+            $(this).prev('h3').addClass('reverse');
+            $(this).next().slideDown();
+          }
+        });
+        if ($('#folderfile_list table tr').length > 0){
+          $('#folderfile_list').DataTable({
+            'sPaginationType': 'full_numbers',
+            "pageLength": 10,
+            "lengthMenu": [ [10, 15, 25, 50, 100, -1], [10, 15, 25, 50, 100, "All"] ]
+          });
+        }
+
+        $('#compas_topics').click(function(event) {
+          event.preventDefault();
+        });
+
+        countries_array = [];
+        $('#coverage option').each(function(){
+            if($(this).hasClass('folder')){
+              countries_array.push({id: $(this).val(), text: '<div class="folder">'+$(this).val()+'<'+'/div>'})
+            } else {
+              countries_array.push({id: $(this).val(), text: '<div class="element">'+$(this).val()+'<'+'/div>'})
+            }
+        })
+
+        $('#coverage option').remove()
+
+        $("#coverage").select2({
+          data: countries_array,
+          templateResult: function (d) { return $(d.text); },
+          templateSelection: function (d) { return $(d.text); },
+        });
+        if(selected_country){
+          $('#coverage').val(selected_country[0]).trigger('change.select2');
+          $('#address').val(address || selected_country[0]);
+          if (!window._naaya_bounds_from_url) {
+            findAddress();
+          }
+          clearTimeout(refreshTimer);
+        }
+
+        //map configuration
+
+        $('#geo_types').select2();
+
+        $('#org_types').select2({placeholder: 'Show organisation types'});
+        if(geo_types.length){
+          const org_types = geo_types.filter(element => all_org_types.includes(element));
+          if (org_types.length){
+            $('#org_types').val(org_types).trigger('change.select2');
+          }
+        } 
+        $('#org_types').change(function(){
+          if ($(this).val() != null && $(this).val().indexOf("all") !== -1){
+            $('#org_types option').each(function(){
+              if ($(this).value !== 'all'){
+                $(this).attr('selected', 'selected');
+              }
+              $('#org_types option[value="all"]').removeAttr('selected');
+              $('#org_types').trigger('change.select2');
+            });
+          };
+          checkAndReset()
+          updateGeoTypes();
+        })
+
+        $('#market_types').select2({placeholder: 'Show market place orgs'});
+        if(geo_types.length){
+          const market_types = geo_types.filter(element => all_market_types.includes(element));
+          if (market_types.length){
+            $('#market_types').val(market_types).trigger('change.select2');
+          }
+        } 
+        $('#market_types').change(function(){
+          if ($(this).val() != null && $(this).val().indexOf("all") !== -1){
+            $('#market_types option').each(function(){
+              if ($(this).value !== 'all'){
+                $(this).attr('selected', 'selected');
+              }
+              $('#market_types option[value="all"]').removeAttr('selected');
+              $('#market_types').trigger('change.select2');
+            });
+          };
+          checkAndReset()
+          updateGeoTypes();
+        })
+
+        $('#going_green_types').select2({placeholder: 'Show Going Green orgs'});
+        if(geo_types.length){
+          const going_green_types = geo_types.filter(element => all_going_green_types.includes(element));
+          if (going_green_types.length){
+            $('#going_green_types').val(going_green_types).trigger('change.select2');
+          }
+        } 
+        $('#going_green_types').change(function(){
+          if ($(this).val() != null && $(this).val().indexOf("all") !== -1){
+            $('#going_green_types option').each(function(){
+              if ($(this).value !== 'all'){
+                $(this).attr('selected', 'selected');
+              }
+              $('#going_green_types option[value="all"]').removeAttr('selected');
+              $('#going_green_types').trigger('change.select2');
+            });
+          };
+          checkAndReset()
+          updateGeoTypes();
+        })
+
+        $('#solution_types').select2({placeholder: 'Show market solutions'});
+        if(geo_types.length){
+          const solution_types = geo_types.filter(element => all_solution_types.includes(element));
+          if (solution_types.length){
+            $('#solution_types').val(solution_types).trigger('change.select2');
+          }
+        } 
+        $('#solution_types').change(function(){
+          if ($(this).val() != null && $(this).val().indexOf("all") !== -1){
+            $('#solution_types option').each(function(){
+              if ($(this).value !== 'all'){
+                $(this).attr('selected', 'selected');
+              }
+              $('#solution_types option[value="all"]').removeAttr('selected');
+              $('#solution_types').trigger('change.select2');
+            });
+          };
+          checkAndReset()
+          updateGeoTypes()
+        })
+
+        $('#keyword').select2();
+        if (geo_query.length){
+          if (typeof(geo_query) == 'string'){
+            $('#keyword').val(geo_query).trigger('change.select2');
+            $('#geo_query').val(geo_query).trigger('change');
+          } else if (typeof(geo_query) == 'object') {
+            const keyword = geo_query.filter(element => all_keywords.includes(element));
+            if (keyword.length){
+              $('#keyword').val(keyword[0]).trigger('change.select2');
+              $('#geo_query').val(keyword[0]).trigger('change');
+            }
+          }
+        }
+        $('#keyword').change(function(){
+          $('#geo_query').val($(this).val());
+        });
+
+        $('#coverage').change(function(){
+          var this_country = $(this).val();
+          if (this_country != ''){
+            $('#address').val(this_country);
+            if (!window._naaya_bounds_from_url) {
+              findAddress();
+            }
+            clearTimeout(refreshTimer);
+        }
+        })
+
+        $('.map-refresh').change(function(){
+          refreshMap();
+        });
+
+        $('#agenda2030_sdgs').select2({placeholder: ''})
+        $('#agenda2030_sdgs').change(function(){
+          if ($(this).val() !== null && $(this).val().indexOf("all") !== -1){
+            $(this).val("").trigger('change');
+          }
+          refreshMap();
+        });
+
+        checkAndReset()
+        updateGeoTypes()
+        refreshMap();
+
+        function updateGeoTypes(){
+          res = [];
+          if ($('#org_types').val() != null){
+            res = $('#org_types').val();
+          }
+          if ($('#market_types').val() != null){
+            res = res.concat($('#market_types').val());
+          }
+          if ($('#going_green_types').val() != null){
+            res = res.concat($('#going_green_types').val());
+          }
+          if ($('#solution_types').val() != null){
+            res = res.concat($('#solution_types').val());
+          }
+          $('#geo_types').val(res).trigger('change.select2');
+          refreshMap();
+        }
+
+        function checkAndReset(){
+          if ($('#org_types').val() == null &&
+              $('#market_types').val() == null &&
+              $('#going_green_types').val() == null &&
+              $('#solution_types').val() == null) {
+                $('#org_types').val(all_org_types).trigger('change.select2');
+                $('#market_types').val(all_market_types).trigger('change.select2');
+                $('#going_green_types').val(all_going_green_types).trigger('change.select2');
+                $('#solution_types').val(all_solution_types).trigger('change.select2');
+              }
+        }
+
+        function refreshMap(){
+          clearTimeout(refreshTimer);
+          refreshTimer = setTimeout(startMapRefresh, refreshInterval);
+        }
+
+        function formatState (state) {
+          if (!state.id) {
+            return state.text;
+          }
+          var baseUrl = "/user/pages/images/flags";
+          var $state = $(
+            '<span><img src="' + baseUrl + '/' + state.element.value.toLowerCase() + '.png" class="img-flag" /> ' + state.text + '<' + '/span>'
+          );
+          return $state;
+        };
+
+      });
+    </script>
+  </metal:head>
+
+  <metal:body fill-slot="body"
+    tal:define="objects_info here/checkPermissionManageObjects;
+                    folders_list python:objects_info[6];
+                    objects_list python:objects_info[7];
+                    logo here/getFolderLogo;
+                    portal_map here/getGeoMapTool;
+                    target_groups python:here.REQUEST.get('target_groups', [])">
+    <div id="center_content" tal:attributes="class python:test(len(here.get_right_portlets_locations_objects(here)) > 0 or request.AUTHENTICATED_USER.has_role(['Manager', 'Administrator'], here), 'main-content', 'main-content no-portlets')">
+      <script type="text/javascript" src="++resource++destinet.keywords/keywords.js"></script>
+
+      <div class="content-actions"
+           tal:define="site here/getSite;
+                       notif_tool python: site.portal_notification;
+                       notif_url notif_tool/absolute_url;
+                       subscriptions_url string:${notif_url}/my_subscriptions_html">
+        <a tal:define="path_in_site python: here.rstk['path_in_site'](here)"
+           tal:attributes="href string:${subscriptions_url}?location=${path_in_site}"
+           title="Subscribe to notifications"
+           i18n:attributes="title"
+           i18n:translate=""
+           class="btn btn-content"><i class="fa fa-newspaper-o" aria-hidden="true"></i>
+            Subscribe
+        </a>
+        <a href="javascript:this.print();" class="btn btn-content"><i class="fa fa-print"></i> Print</a>
+        <button class="btn btn-content" id="share_button"><i class="fa fa-share"></i> Share</button>
+        <div class="folder_social">
+          <div class="folder_social_icons">
+            <div id="fb-root"></div>
+            <a class="feed_link" rel="external"
+                tal:attributes="href string:${here/absolute_url}/index_atom">
+                &nbsp;</a>
+            <a class="facebook_link" rel="external"
+                tal:attributes="href string:https://www.facebook.com/sharer.php?u=${here/absolute_url}">
+                &nbsp;</a>
+            <a class="twitter_link" rel="external"
+                tal:attributes="href string:https://twitter.com/intent/tweet?text=${here/absolute_url}">
+                &nbsp;</a>
+            <a class="linkedin_link" rel="external"
+                tal:attributes="href string:https://www.linkedin.com/shareArticle?mini=true&url=${here/absolute_url}&title=${here/site_title}, ${here/title_or_id}">
+                &nbsp;</a>
+          </div>
+        </div>
+        <form method="get" tal:attributes="action string:${site_url}/search_html" class="search-form">
+          <div class="search-wrapper">
+            <input id="query" type="text" name="query:utf8:ustring" accesskey="4"  class="search-input" type="text" placeholder="Search"/><i class="fa fa-search"></i>
+            <input type="submit" value="GO" class="search_btn" />
+          </div>
+        </form>
+      </div>
+      <h1 class="content-title">
+        <img tal:attributes="src python:test(here.approved, here.icon, here.icon_marked); title here/meta_label; alt here/meta_label" />
+        <tal:title tal:replace="here/title_or_id" />
+        <tal:hasview tal:condition="here/can_be_seen">
+          <tal:restrictions tal:condition="here/has_restrictions" i18n:translate="">
+              [Limited access]
+          </tal:restrictions>
+        </tal:hasview>
+        <tal:noview tal:condition="python:not here.can_be_seen()" i18n:translate="">
+            [Restricted access]
+        </tal:noview>
+        <span class="available_langs" tal:condition="python:here.item_has_title(here, here.title)">
+          <span i18n:translate="">Item only translated in </span>
+          <span tal:repeat="lang here/gl_get_languages_map">
+            <a tal:content="python:' %s' % lang['title']" tal:condition="python:not lang['selected'] and here.getLocalProperty('title', lang['id'])" tal:attributes="href python:'gl_changeLanguage?old_lang=%s' % (lang['id'])" />
+          </span>
+        </span>
+      </h1>
+
+      <div tal:attributes="style python:test(here.getLocalProperty('intro'),None,'border: none')"
+           class="content-header clearfix">
+        <div class="content-left"
+             tal:condition="python:here.getLocalProperty('intro')"
+             tal:attributes="style python:test(logo,None,'width:100%')"
+             tal:content="structure python:here.getLocalProperty('intro')">
+        </div>
+        <div tal:condition="logo" tal:attributes="style python:test(here.getLocalProperty('intro'),None,'width:100%')"
+              class="content-right">
+          <img tal:attributes="src logo/absolute_url"
+              alt="Folder logo" i18n:attributes="alt" />
+        </div>
+      </div>
+
+      <p tal:condition="python:here.description!=''" tal:content="structure here/description" />
+
+      <!-- BEGIN MAP INTEGRATION -->
+      <tal:map
+        define="topics python:request.get('topics', []);
+                coverage python:request.get('coverage', []);
+                geo_query request/geo_query|string:;
+                address request/address|string:;
+                path python:'/'.join(here.getSite().getPhysicalPath()) + '/' + request.get('path', '');
+                zoom request/zoom|nothing;
+                map_only python:request.get('map_only', 0);
+                map_override python:{};
+                all_org_types python:[org_type.id for org_type in portal_map.getSymbolChildrenOrdered('symbol921')];
+                all_market_types python:[org_type.id for org_type in portal_map.getSymbolChildrenOrdered('symbol984')];
+                all_going_green_types python:[org_type.id for org_type in portal_map.getSymbolChildrenOrdered('symbol845')];
+                all_solution_types python:[org_type.id for org_type in portal_map.getSymbolChildrenOrdered('symbol247')];
+                geo_types python:request.get('geo_types', []);
+                all_geo_types python: [org_type.id for org_type in portal_map.getSymbolChildrenOrdered('symbol921')] +
+                              [org_type.id for org_type in portal_map.getSymbolChildrenOrdered('symbol984')] + 
+                              [org_type.id for org_type in portal_map.getSymbolChildrenOrdered('symbol845')] + 
+                              [org_type.id for org_type in portal_map.getSymbolChildrenOrdered('symbol247')];
+                all_keywords python: [x.title.strip() for x in here.getSite().keywords_glossary.get_all_elements() if x.title.strip()] +
+                                     [node.title.strip() for node in here.getSite().portal_portlets['user-groups'].get_tree_nodes()
+                                      if node.title.strip()]
+                ">
+        <script tal:content="structure python:'var geo_types = %s;' % here.rstk['json_dumps'](geo_types)"></script>
+        <script tal:content="structure python:'var all_org_types = %s;' % here.rstk['json_dumps'](all_org_types)"></script>
+        <script tal:content="structure python:'var all_market_types = %s;' % here.rstk['json_dumps'](all_market_types)"></script>
+        <script tal:content="structure python:'var all_going_green_types = %s;' % here.rstk['json_dumps'](all_going_green_types)"></script>
+        <script tal:content="structure python:'var all_solution_types = %s;' % here.rstk['json_dumps'](all_solution_types)"></script>
+        <script tal:content="structure python:'var all_keywords = %s;' % here.rstk['json_dumps'](all_keywords)"></script>
+        <script tal:content="structure python:'var geo_query = %s;' % here.rstk['json_dumps'](geo_query)"></script>
+        <script tal:content="structure python:'var selected_country = %s;' % here.rstk['json_dumps'](coverage)"></script>
+        <script tal:content="structure python:'var address = %s;' % here.rstk['json_dumps'](address)"></script>
+        <tal:address condition="address">
+          <tal:block define="dummy python:map_override.setdefault('initial_address', address)" />
+        </tal:address>
+        <tal:bounds define="lat_min python:request.get('lat_min', None);
+                            lat_max python:request.get('lat_max', None);
+                            lon_min python:request.get('lon_min', None);
+                            lon_max python:request.get('lon_max', None)"
+                    condition="python:lat_min and lat_max and lon_min and lon_max">
+          <tal:block define="dummy python:map_override.update({
+            'lat_center': str((float(lat_min) + float(lat_max)) / 2),
+            'lon_center': str((float(lon_min) + float(lon_max)) / 2),
+          })" />
+        </tal:bounds>
+        <metal:block use-macro="python:here.getFormsTool().getForm('destinet_map_macros').macros['map_engine']" />
+
+        <form action="." name="frmFilterMap" method="get" id="frmFilterMap" class="clearfix">
+
+          <!--<input name="geo_types" id="geo_types" class="map-refresh" type="hidden" />-->
+
+          <div class="first-row clearfix" id="filter_map">
+            <div class="portalmap_portlet portalmap_filter" tal:attributes="style python:test(here.checkPermissionPublishObjects(), None, 'display: None')">
+              <div class="portalmap_portlet_title" i18n:translate="">Filter by Keyword</div>
+              <select name="keyword" id="keyword" class="map-refresh">
+                <option></option>
+                <option tal:content="item"
+                  tal:attributes="value item"
+                  tal:repeat="item all_keywords" />
+              </select>
+            </div>
+
+            <div class="portalmap_portlet portalmap_filter">
+              <div class="portalmap_portlet_title" i18n:translate="">Filter by SDG</div>
+              <div class="country_list" tal:define="sdg_list python:here.get_list_nodes('agenda2030_sdgs')">
+                <select name="agenda2030_sdgs" id="agenda2030_sdgs" multiple="multiple">
+                  <option value="all"></option>
+                    <option tal:repeat="item sdg_list"
+                      tal:attributes="value item/id" tal:content="item/title" />
+                </select>
+              </div>
+            </div>
+
+            <div class="portalmap_portlet portalmap_filter">
+              <div class="portalmap_portlet_title" i18n:translate="">Filter by country</div>
+              <div class="country_list">
+                <select name="coverage" id="coverage" class="map-refresh"
+                  tal:define="glossary python:here.getSite()['countries_glossary']">
+                  <option value="">All</option>
+                  <option tal:repeat="item python:glossary.get_names_list()"
+                    tal:content="item" tal:attributes="value item; class python:test(item in glossary.get_names_list(elements=False), 'folder', None)" />
+                </select>
+              </div>
+            </div>
+
+            <div class="portalmap_portlet portalmap_filter">
+              <div class="portalmap_portlet_title" i18n:translate="">
+                Zoom to location
+              </div>
+              <div class="portalmap_portlet_content">
+                <input type="text" id="address" name="address:ustring:utf8" readonly="readonly"
+                tal:attributes="value request/address|string:"
+                onkeypress="return handleKeyPress(this, event);" />
+                <input type="button" name="address_button" id="address_button"
+                value="Go" disabled="disabled" onclick="findAddress()" i18n:attributes="value"/>
+              </div>
+            </div>
+          </div>
+          <div class="second-row clearfix">
+
+            <div class="portalmap_portlet portalmap_filter" style="display: none;">
+              <div class="portalmap_portlet_title" i18n:translate="">
+                Filter by Keyword
+              </div>
+              <input type="hidden" name="geo_query" id="geo_query" tal:attributes="value geo_query" />
+            </div>
+
+            <div class="portalmap_portlet portalmap_filter" style="display: none">
+              <div class="portalmap_portlet_title" i18n:translate="">Geo Types</div>
+              <div class="org_list">
+                <select name="geo_types" id="geo_types" multiple="multiple">
+                  <tal:block repeat="geo_type all_geo_types">
+                    <option tal:attributes="value geo_type"
+                            tal:content="python:portal_map.getSymbolTitle(geo_type)" />
+                  </tal:block>
+                </select>
+              </div>
+            </div>
+
+            <div class="portalmap_portlet portalmap_filter">
+              <div class="portalmap_portlet_title" i18n:translate="">Show organisation types</div>
+              <div class="org_list">
+                <select name="org_types" id="org_types" multiple="multiple">
+                  <option value="all">All</option>
+                  <tal:block repeat="org_type all_org_types">
+                    <option tal:attributes="value org_type"
+                            tal:content="python:portal_map.getSymbolTitle(org_type)" />
+                  </tal:block>
+                </select>
+              </div>
+            </div>
+
+            <div class="portalmap_portlet portalmap_filter">
+              <div class="portalmap_portlet_title" i18n:translate="">Show market place organisations</div>
+              <div class="org_list">
+                <select name="market_types" id="market_types" multiple="multiple">
+                  <option value="all">All</option>
+                  <tal:block repeat="market_type all_market_types">
+                    <option tal:attributes="value market_type"
+                            tal:content="python:portal_map.getSymbolTitle(market_type)" />
+                  </tal:block>
+                </select>
+              </div>
+            </div>
+  
+            <div class="portalmap_portlet portalmap_filter">
+              <div class="portalmap_portlet_title" i18n:translate="">Show going green organisations</div>
+              <div class="org_list">
+                <select name="going_green_types" id="going_green_types" multiple="multiple">
+                  <option value="all">All</option>
+                  <tal:block repeat="going_green_type all_going_green_types">
+                    <option tal:attributes="value going_green_type"
+                            tal:content="python:portal_map.getSymbolTitle(going_green_type)" />
+                  </tal:block>
+                </select>
+              </div>
+            </div>
+  
+            <div class="portalmap_portlet portalmap_filter">
+              <div class="portalmap_portlet_title" i18n:translate="">Show market solutions</div>
+              <div class="org_list">
+                <select name="solution_types" id="solution_types" multiple="multiple">
+                  <option value="all">All</option>
+                  <tal:block repeat="solution_type all_solution_types">
+                    <option tal:attributes="value solution_type"
+                            tal:content="python:portal_map.getSymbolTitle(solution_type)" />
+                  </tal:block>
+                </select>
+              </div>
+            </div>
+  
+            <input type="hidden" id="path" name="path"
+              tal:attributes="value path" />
+          </div>
+          <metal:block use-macro="python:here.getFormsTool().getForm('destinet_map_macros').macros['map_canvas']">
+            <metal:links fill-slot="map_links">
+              &nbsp;
+              <tal:block condition="here/checkPermissionAddObjects">
+                <a href="" rel="nofollow" style="display:none" id="view_as_list">View as list &#183;</a>
+              </tal:block>
+              <tal:block condition="here/checkPermissionEditObjects">
+                <a href="" rel="nofollow" style="display:none" id="view_as_map">Link to portal map &#183;</a>
+                <a href="" rel="nofollow" style="display:none" id="view_this_map">Link to this filtered map &#183;</a>
+                <a href="" rel="nofollow" style="display:none" id="download_georss">Export GeoRSS</a>
+              </tal:block>
+            </metal:links>
+          </metal:block>
+        </form>
+        <metal:block use-macro="python:here.getFormsTool().getForm('destinet_map_macros').macros['map_footer']" />
+
+      </tal:map>
+      <!-- END MAP INTEGRATION -->
+
+      <div tal:condition="python:request.AUTHENTICATED_USER.has_role(['Manager', 'Administrator', 'Section Admin'], here)">
+      <metal:block use-macro="python:here.getFormsTool().getForm('folder_listing').macros['listing']">
+          <metal:block fill-slot="menu_extension">
+              <span tal:replace="structure here/menusubmissions" />
+          </metal:block>
+          <metal:block fill-slot="toolbar_extend">
+              <tal:block tal:condition="here/checkPermissionPublishObjects">
+                  <input type="submit" id="allocate_keywords" i18n:attributes="value"
+                      value="Allocate keywords for selected items" />
+              </tal:block>
+          </metal:block>
+      </metal:block>
+      </div>
+
+      <metal:footer metal:define-slot="folder_footer">
+        <div id="folder_footer" class="folder_footer">
+          <div tal:replace="nothing">
+            <a class="download_link"
+                rel="nofollow" href="./zip_export/do_export"
+                title="Download the contents of this folder to a Zip file"
+                tal:condition="python: here.checkPermission('Naaya - Zip export') and len(folders_list) + len(objects_list)> 0"
+                i18n:attributes="title"
+                i18n:translate="">Zip download</a>
+            <div class="fb-like" data-send="false" data-width="275" data-show-faces="false"></div>
+          </div>
+        </div>
+        <div class="clearer"></div>
+      </metal:footer>
+
+      <p tal:condition="python:request.AUTHENTICATED_USER.getUserName() == 'Anonymous User' and here.getLocalProperty('show_contributor_request_role')">
+        <a tal:attributes="href string:${here/absolute_url}/requestrole_html">Create an account on this server and apply for contribution rights</a>
+      </p>
+
+      <tal:cportlets repeat="item python:here.portal_portlets.get_portlets_for_obj(here, 'center')">
+              <span tal:replace="structure python:item({'here': here, 'portlet_macro': 'portlet_center_macro'})" />
+      </tal:cportlets>
+
+      <span tal:replace="structure here/comments_box" />
+    </div>
+    <div id="right_port"
+        tal:define="right_portlets python:here.get_right_portlets_locations_objects(here)" >
+      <tal:admin tal:condition="python:request.AUTHENTICATED_USER.has_role(['Manager', 'Administrator'], here)">
+          <span tal:replace="structure python:here.getPortletsTool().getPortletById('portlet_folder_administration')({'here': here, 'portlet_macro': 'portlet_right_macro'})" />
+      </tal:admin>
+      <tal:rportlets tal:repeat="item right_portlets">
+          <span tal:replace="structure python:item({'here': here, 'portlet_macro': 'portlet_right_macro'})" />
+      </tal:rportlets>
+    </div>
+    <input id="location" type="hidden" tal:attributes="value context/REQUEST/location|string:" />
+  </metal:body>
+</metal:page>

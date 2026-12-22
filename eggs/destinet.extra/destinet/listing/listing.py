@@ -10,6 +10,11 @@ NaayaPageTemplateFile('zpt/certified_tourism_quickfinder', globals(),
                       'destinet_certified_tourism_quickfinder')
 NaayaPageTemplateFile('zpt/good_practice_browser', globals(),
                       'destinet_good_practice_browser_listing')
+NaayaPageTemplateFile('zpt/global_map_of_stakeholders', globals(),
+                      'destinet_global_map_of_stakeholders')
+NaayaPageTemplateFile('zpt/etgg2030_map_listing', globals(),
+                      'destinet_etgg2030_map_listing')
+NaayaPageTemplateFile('zpt/map_macros', globals(), 'destinet_map_macros')
 
 """ User interface methods (views) used for the custom listing """
 
