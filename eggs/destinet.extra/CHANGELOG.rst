@@ -1,4 +1,7 @@
-1.3.62 - (unreleased)
+1.3.63 - (unreleased)
+=====================
+
+1.3.62 - (2026-12-22)
 =====================
 * Fix the Tourism 2030 atlas map not showing the filtered locations
   [dumitval]
