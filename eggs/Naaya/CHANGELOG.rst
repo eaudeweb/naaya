@@ -1,4 +1,7 @@
-5.0.52 (unreleased)
+5.0.53 (unreleased)
+-------------------
+
+5.0.52 (2026-12-24)
 -------------------
 * Remove the background email address validation; email addresses are
   checked for syntax only [dumitval]
