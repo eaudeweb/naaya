@@ -1,5 +1,7 @@
 5.0.52 (unreleased)
 -------------------
+* Remove the background email address validation; email addresses are
+  checked for syntax only [dumitval]
 
 5.0.51 (2026-12-18)
 -------------------
